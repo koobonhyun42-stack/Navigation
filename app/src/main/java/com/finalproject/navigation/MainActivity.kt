@@ -5,18 +5,28 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.content.res.ColorStateList
 import android.speech.RecognizerIntent
 import android.util.Log
 import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
+import androidx.camera.core.resolutionselector.ResolutionSelector
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updateLayoutParams
+import androidx.core.view.updatePadding
 import com.finalproject.navigation.databinding.ActivityMainBinding
 import com.google.android.gms.location.FusedLocationProviderClient
 import com.google.android.gms.location.LocationServices
@@ -94,8 +104,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        applySystemBarInsets()
 
         yoloDetector = YoloDetector(this)
         feedbackManager = FeedbackManager(this)
@@ -103,16 +115,21 @@ class MainActivity : AppCompatActivity() {
         cameraExecutor = Executors.newSingleThreadExecutor()
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
 
+        updateStatusPanel(emptyList())
+        renderSystemState()
+
         voiceCommandManager = VoiceCommandManager(this) { command ->
             when (command) {
                 VoiceCommandManager.Command.START -> {
                     isDetectionActive = true
                     feedbackManager.speak("보행 안내를 시작합니다.", FeedbackManager.SpeechPriority.HIGH)
+                    runOnUiThread { renderSystemState() }
                 }
 
                 VoiceCommandManager.Command.PAUSE -> {
                     isDetectionActive = false
                     feedbackManager.speak("보행 안내를 일시 정지합니다.")
+                    runOnUiThread { renderSystemState() }
                 }
 
                 VoiceCommandManager.Command.STATUS -> {
@@ -128,13 +145,7 @@ class MainActivity : AppCompatActivity() {
 
         powerSaveManager = PowerSaveManager(this) { powerSave ->
             isPowerSaveMode = powerSave
-            runOnUiThread {
-                if (powerSave) {
-                    binding.tvStatus.text = "시스템 상태: PASSIVE (절전 모드)"
-                } else {
-                    binding.tvStatus.text = "시스템 상태: ACTIVE (정상 탐지)"
-                }
-            }
+            runOnUiThread { renderSystemState() }
         }
 
         binding.root.setOnTouchListener { _, event ->
@@ -189,7 +200,14 @@ class MainActivity : AppCompatActivity() {
         cameraProviderFuture.addListener({
             val cameraProvider: ProcessCameraProvider = cameraProviderFuture.get()
 
+            // 분석용 프레임(ImageAnalysis 기본 4:3)과 같은 4:3 비율로 고정해야
+            // OverlayView의 바운딩박스 좌표가 프리뷰 영상과 일치한다.
             val preview = Preview.Builder()
+                .setResolutionSelector(
+                    ResolutionSelector.Builder()
+                        .setAspectRatioStrategy(AspectRatioStrategy.RATIO_4_3_FALLBACK_AUTO_STRATEGY)
+                        .build()
+                )
                 .build()
                 .also {
                     it.setSurfaceProvider(binding.viewFinder.surfaceProvider)
@@ -218,6 +236,7 @@ class MainActivity : AppCompatActivity() {
                                 imgWidth = imgWidth,
                                 imgHeight = imgHeight
                             )
+                            updateStatusPanel(results)
 
                             val viewWidth = binding.viewFinder.width
                             val viewHeight = binding.viewFinder.height
@@ -324,6 +343,61 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
+    /**
+     * 카메라 영상은 화면 전체(시스템바 아래 포함)에 표시하고,
+     * 상태 표시 영역과 하단 안내 영역만 시스템바·디스플레이 컷아웃을 피하도록 여백을 더한다.
+     */
+    private fun applySystemBarInsets() {
+        val panelMargin = resources.getDimensionPixelSize(R.dimen.status_panel_margin)
+        val guidePaddingBottom = resources.getDimensionPixelSize(R.dimen.bottom_guide_padding_bottom)
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, windowInsets ->
+            val bars = windowInsets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            binding.statusPanel.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                topMargin = bars.top + panelMargin
+                val isRtl = binding.root.layoutDirection == View.LAYOUT_DIRECTION_RTL
+                marginStart = (if (isRtl) bars.right else bars.left) + panelMargin
+                marginEnd = (if (isRtl) bars.left else bars.right) + panelMargin
+            }
+            binding.bottomGuide.updatePadding(
+                left = bars.left,
+                right = bars.right,
+                bottom = bars.bottom + guidePaddingBottom
+            )
+            windowInsets
+        }
+    }
+
+    /** 상단 상태 표시등과 문구를 현재 탐지 상태(일시정지/절전/정상)에 맞게 표시한다. */
+    private fun renderSystemState() {
+        val (textRes, colorRes) = when {
+            !isDetectionActive -> R.string.status_paused to R.color.status_paused
+            isPowerSaveMode -> R.string.status_passive to R.color.status_passive
+            else -> R.string.status_active to R.color.status_active
+        }
+        binding.tvStatus.setText(textRes)
+        binding.statusDot.backgroundTintList =
+            ColorStateList.valueOf(ContextCompat.getColor(this, colorRes))
+    }
+
+    /** 인식 결과로 상단의 감지 객체 수와 가장 가까운 객체(종류·추정 거리)를 갱신한다. 표시 전용이다. */
+    private fun updateStatusPanel(results: List<BoundingBox>) {
+        binding.tvObjectCount.text = getString(R.string.status_object_count, results.size)
+
+        val nearest = DetectionDisplay.nearest(results)
+        binding.tvNearestObject.text = if (nearest != null) {
+            getString(
+                R.string.status_nearest_object,
+                DetectionDisplay.displayName(nearest, yoloDetector.labels),
+                nearest.distanceMeter
+            )
+        } else {
+            getString(R.string.status_nearest_none)
+        }
+    }
+
     fun openVideoPicker() {
         val intent = Intent(Intent.ACTION_PICK).apply {
             type = "video/*"
@@ -346,6 +420,7 @@ class MainActivity : AppCompatActivity() {
                             imgWidth = frameWidth,
                             imgHeight = frameHeight
                         )
+                        updateStatusPanel(boxes)
                         val viewWidth = binding.viewFinder.width
                         val viewHeight = binding.viewFinder.height
                         feedbackManager.processDetections(boxes, viewWidth, viewHeight)

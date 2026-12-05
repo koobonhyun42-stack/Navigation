@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 하단 안내 영역: 카메라 영상을 가리지 않도록 아래쪽만 어두워지는 그라데이션 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:endColor="@color/bottom_scrim_end"
+        android:startColor="@color/bottom_scrim_start" />
+</shape>

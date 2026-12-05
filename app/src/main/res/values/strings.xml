@@ -1,3 +1,14 @@
 <resources>
     <string name="app_name">Navigation</string>
+
+    <!-- 카메라 화면 상태 표시 영역 -->
+    <string name="status_active">ACTIVE</string>
+    <string name="status_passive">PASSIVE</string>
+    <string name="status_paused">PAUSED</string>
+    <string name="status_object_count">감지 객체 %1$d개</string>
+    <string name="status_nearest_object">가장 가까운 객체: %1$s %2$.1fm</string>
+    <string name="status_nearest_none">가장 가까운 객체: 없음</string>
+
+    <!-- 카메라 화면 하단 안내 영역 -->
+    <string name="guide_analyzing">실시간 카메라 영상 분석 중</string>
 </resources>

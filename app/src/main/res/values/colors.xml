@@ -7,4 +7,18 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+
+    <!-- 카메라 화면 UI (길벗 UI 시안 기준) -->
+    <color name="detection_green">#FF6FD08C</color>
+    <color name="detection_tag_text">#FF0F2416</color>
+    <color name="status_panel_bg">#B31C1F22</color>
+    <color name="status_panel_stroke">#1AFFFFFF</color>
+    <color name="status_active">#FF5FD07E</color>
+    <color name="status_passive">#FFF2B544</color>
+    <color name="status_paused">#FF9AA0A6</color>
+    <color name="status_text_primary">#FFFFFFFF</color>
+    <color name="status_text_secondary">#E6E8EAED</color>
+    <color name="guide_text">#D9FFFFFF</color>
+    <color name="bottom_scrim_start">#00000000</color>
+    <color name="bottom_scrim_end">#B3000000</color>
 </resources>

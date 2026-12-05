@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 상단 상태 표시 영역: 반투명한 어두운 둥근 배경 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/status_panel_bg" />
+    <stroke
+        android:width="1dp"
+        android:color="@color/status_panel_stroke" />
+    <corners android:radius="16dp" />
+</shape>

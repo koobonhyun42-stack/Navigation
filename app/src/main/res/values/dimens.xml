@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 카메라 화면 UI 여백 (시스템바 영역은 MainActivity에서 추가로 더한다) -->
+    <dimen name="status_panel_margin">12dp</dimen>
+    <dimen name="bottom_guide_padding_top">28dp</dimen>
+    <dimen name="bottom_guide_padding_bottom">16dp</dimen>
+</resources>

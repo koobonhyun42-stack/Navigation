@@ -5,12 +5,15 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@android:color/black"
     tools:context="com.finalproject.navigation.MainActivity">
 
+    <!-- 카메라 영상: 화면 전체 사용. OverlayView 좌표 변환이 fillCenter를 전제로 한다. -->
     <androidx.camera.view.PreviewView
         android:id="@+id/viewFinder"
         android:layout_width="0dp"
         android:layout_height="0dp"
+        app:scaleType="fillCenter"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
@@ -25,19 +28,101 @@
         app:layout_constraintStart_toStartOf="@id/viewFinder"
         app:layout_constraintTop_toTopOf="@id/viewFinder" />
 
-    <TextView
-        android:id="@+id/tvStatus"
-        android:layout_width="wrap_content"
+    <!-- 상단 상태 표시 영역 (상단 여백은 MainActivity에서 상태바 높이만큼 더해진다) -->
+    <LinearLayout
+        android:id="@+id/statusPanel"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_margin="16dp"
-        android:background="#66000000"
-        android:padding="8dp"
-        android:text="시스템 상태: ACTIVE"
-        android:textColor="@android:color/white"
-        android:textSize="14sp"
+        android:layout_marginStart="@dimen/status_panel_margin"
+        android:layout_marginTop="@dimen/status_panel_margin"
+        android:layout_marginEnd="@dimen/status_panel_margin"
+        android:background="@drawable/bg_status_panel"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingTop="12dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="12dp"
+        app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toTopOf="parent">
 
+        <View
+            android:id="@+id/statusDot"
+            android:layout_width="9dp"
+            android:layout_height="9dp"
+            android:background="@drawable/bg_status_dot" />
+
+        <TextView
+            android:id="@+id/tvStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:maxLines="1"
+            android:text="@string/status_active"
+            android:textColor="@color/status_text_primary"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvObjectCount"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:gravity="center"
+            android:maxLines="1"
+            android:textColor="@color/status_text_secondary"
+            android:textSize="13sp"
+            tools:text="감지 객체 3개" />
+
+        <TextView
+            android:id="@+id/tvNearestObject"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="@color/status_text_secondary"
+            android:textSize="13sp"
+            tools:text="가장 가까운 객체: 사람 2.0m" />
+    </LinearLayout>
+
+    <!-- 하단 안내 영역 (하단 여백은 MainActivity에서 내비게이션바 높이만큼 더해진다) -->
+    <LinearLayout
+        android:id="@+id/bottomGuide"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_bottom_scrim"
+        android:orientation="vertical"
+        android:paddingTop="@dimen/bottom_guide_padding_top"
+        android:paddingBottom="@dimen/bottom_guide_padding_bottom"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <com.finalproject.navigation.ScanLineView
+            android:id="@+id/scanLine"
+            android:layout_width="match_parent"
+            android:layout_height="2dp"
+            android:layout_marginStart="24dp"
+            android:layout_marginEnd="24dp" />
+
+        <TextView
+            android:id="@+id/tvGuide"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center"
+            android:maxLines="1"
+            android:text="@string/guide_analyzing"
+            android:textColor="@color/guide_text"
+            android:textSize="16sp" />
+    </LinearLayout>
+
+    <!-- 동영상 테스트 기능: 시안에 맞춰 화면에서는 숨김. 기능 코드는 MainActivity에 그대로 유지된다.
+         다시 사용하려면 visibility를 visible로 변경한다. -->
     <Button
         android:id="@+id/btnSelectVideo"
         android:layout_width="wrap_content"
@@ -47,7 +132,8 @@
         android:textColor="@android:color/white"
         android:textSize="14sp"
         android:elevation="10dp"
-        app:layout_constraintBottom_toBottomOf="parent"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@id/bottomGuide"
         app:layout_constraintEnd_toEndOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

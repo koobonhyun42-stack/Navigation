@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 상태 표시등. 색상은 MainActivity에서 상태(ACTIVE/PASSIVE/PAUSED)에 맞게 변경한다. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="@color/status_active" />
+</shape>
