@@ -15,7 +15,7 @@ object TMapClient {
 
     private val tmapService: TMapApiService by lazy {
         Retrofit.Builder()
-            .baseUrl("https://apis.openai.sk.com/")
+            .baseUrl("https://apis.openapi.sk.com/")
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(TMapApiService::class.java)
