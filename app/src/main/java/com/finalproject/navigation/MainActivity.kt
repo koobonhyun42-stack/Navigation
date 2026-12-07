@@ -108,6 +108,7 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         applySystemBarInsets()
+        keepPrimaryLabelBelowStatusPanel()
 
         yoloDetector = YoloDetector(this)
         feedbackManager = FeedbackManager(this)
@@ -129,7 +130,10 @@ class MainActivity : AppCompatActivity() {
                 VoiceCommandManager.Command.PAUSE -> {
                     isDetectionActive = false
                     feedbackManager.speak("보행 안내를 일시 정지합니다.")
-                    runOnUiThread { renderSystemState() }
+                    runOnUiThread {
+                        clearDetectionDisplay()
+                        renderSystemState()
+                    }
                 }
 
                 VoiceCommandManager.Command.STATUS -> {
@@ -230,13 +234,17 @@ class MainActivity : AppCompatActivity() {
                         val imgHeight = if (isRotated) imageProxy.width else imageProxy.height
 
                         runOnUiThread {
-                            binding.overlayView.setResults(
-                                boundingBoxes = results,
-                                labelArray = yoloDetector.labels,
-                                imgWidth = imgWidth,
-                                imgHeight = imgHeight
-                            )
-                            updateStatusPanel(results)
+                            // 일시정지 직전에 분석을 시작한 프레임이 초기화된 화면에 다시 그려지지 않도록
+                            // 화면 표시만 건너뛴다. (아래 processDetections 호출은 기존과 동일)
+                            if (isDetectionActive) {
+                                binding.overlayView.setResults(
+                                    boundingBoxes = results,
+                                    labelArray = yoloDetector.labels,
+                                    imgWidth = imgWidth,
+                                    imgHeight = imgHeight
+                                )
+                                updateStatusPanel(results)
+                            }
 
                             val viewWidth = binding.viewFinder.width
                             val viewHeight = binding.viewFinder.height
@@ -368,6 +376,23 @@ class MainActivity : AppCompatActivity() {
             )
             windowInsets
         }
+    }
+
+    /**
+     * 상단 상태 패널의 아래 경계를 OverlayView에 전달해, 대표 객체 라벨이 패널에 가려지지 않게 한다.
+     * 패널 위치는 시스템바 여백 적용·회전 시 바뀔 수 있으므로 레이아웃이 바뀔 때마다 갱신한다.
+     */
+    private fun keepPrimaryLabelBelowStatusPanel() {
+        val gap = 4f * resources.displayMetrics.density
+        binding.statusPanel.addOnLayoutChangeListener { panel, _, _, _, _, _, _, _, _ ->
+            binding.overlayView.setLabelTopLimit(panel.bottom - binding.overlayView.top + gap)
+        }
+    }
+
+    /** 일시정지 시 화면 표시만 초기화한다: 바운딩박스를 지우고 상단 패널을 '감지 없음' 상태로 되돌린다. */
+    private fun clearDetectionDisplay() {
+        binding.overlayView.clear()
+        updateStatusPanel(emptyList())
     }
 
     /** 상단 상태 표시등과 문구를 현재 탐지 상태(일시정지/절전/정상)에 맞게 표시한다. */

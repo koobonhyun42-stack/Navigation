@@ -82,6 +82,24 @@ class OverlayView @JvmOverloads constructor (context: Context, attrs: AttributeS
     private val boxRect = RectF()
     private val tagRect = RectF()
 
+    // 대표 객체 라벨이 올라갈 수 있는 가장 위 위치(이 뷰 좌표, px).
+    // 상단 상태 패널 아래 경계로 설정해 라벨이 패널에 가려지지 않게 한다. 0이면 제한 없음.
+    private var labelTopLimit = 0f
+
+    /** 대표 객체 라벨의 최소 top 위치를 설정한다. 표시 위치만 바뀌며 박스 좌표에는 영향이 없다. */
+    fun setLabelTopLimit(px: Float) {
+        val value = px.coerceAtLeast(0f)
+        if (value == labelTopLimit) return
+        labelTopLimit = value
+        postInvalidate()
+    }
+
+    /** 화면에 그려진 박스와 라벨을 모두 지운다. (일시정지 등 표시 초기화용) */
+    fun clear() {
+        results = emptyList()
+        postInvalidate()
+    }
+
     fun setResults(
         boundingBoxes: List<BoundingBox>,
         labelArray: Array<String> = emptyArray(),
@@ -157,8 +175,10 @@ class OverlayView @JvmOverloads constructor (context: Context, attrs: AttributeS
         val tagHeight = (metrics.descent - metrics.ascent) + tagPaddingV * 2
 
         // 라벨은 박스 왼쪽 위 모서리 안쪽에 붙이고, 화면 밖으로 나가지 않도록 보정한다.
+        // 대표 객체 라벨은 상단 상태 패널 아래(labelTopLimit)보다 위로 올라가지 않게 한다.
+        val minTop = if (isPrimary) labelTopLimit else 0f
         val left = min(max(boxRect.left, 0f), max(width - tagWidth, 0f))
-        val top = min(max(boxRect.top, 0f), max(height - tagHeight, 0f))
+        val top = min(max(boxRect.top, minTop), max(height - tagHeight, 0f))
         tagRect.set(left, top, left + tagWidth, top + tagHeight)
 
         canvas.drawRect(tagRect, tagPaint)

@@ -6,7 +6,10 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@android:color/black"
+    android:keepScreenOn="true"
     tools:context="com.finalproject.navigation.MainActivity">
+
+    <!-- keepScreenOn: 화면이 꺼지면 카메라와 인식이 멈추므로 이 화면이 보이는 동안 화면을 켜 둔다. -->
 
     <!-- 카메라 영상: 화면 전체 사용. OverlayView 좌표 변환이 fillCenter를 전제로 한다. -->
     <androidx.camera.view.PreviewView
@@ -118,7 +121,11 @@
             android:maxLines="1"
             android:text="@string/guide_analyzing"
             android:textColor="@color/guide_text"
-            android:textSize="16sp" />
+            android:textSize="16sp"
+            android:shadowColor="#99000000"
+            android:shadowDx="0"
+            android:shadowDy="1"
+            android:shadowRadius="4" />
     </LinearLayout>
 
     <!-- 동영상 테스트 기능: 시안에 맞춰 화면에서는 숨김. 기능 코드는 MainActivity에 그대로 유지된다.
