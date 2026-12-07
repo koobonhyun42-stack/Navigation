@@ -41,7 +41,7 @@ class FeedbackManager(private val context: Context) : TextToSpeech.OnInitListene
     private var lastPathSpokenTime = 0L
 
     private val pathSpeechIntervalMs = 3000L
-    private val speechIntervalMs = 3000L
+    private val speechIntervalMs = 2500L
 
     private var lastVibratedTime = 0L
     private val vibrateIntervalMs = 1000L
@@ -162,7 +162,7 @@ class FeedbackManager(private val context: Context) : TextToSpeech.OnInitListene
         val priority = if (smoothedDistance <= 1.2f) SpeechPriority.HIGH else SpeechPriority.NORMAL
 
         triggerVibration(smoothedDistance, positionText)
-        speak(speechMessage, SpeechPriority.NORMAL)
+        speak(speechMessage, priority)
 
         lastSpokenTime = now
         lastSameObjectSpokenTime = now
@@ -202,7 +202,7 @@ class FeedbackManager(private val context: Context) : TextToSpeech.OnInitListene
     private fun getRiskPriority(krName: String): Int {
         return when (krName) {
             "사람", "차량" -> 1
-            "자전거", "계단", "위험표지판" -> 2
+            "자전거", "계단", "킥보드" -> 2
             else -> 3
         }
     }
@@ -212,12 +212,13 @@ class FeedbackManager(private val context: Context) : TextToSpeech.OnInitListene
 
         return when {
             cleanName.contains("braille") || cleanName.contains("block") -> "점자블록"
-            cleanName.contains("person") || cleanName.contains("사람") -> "사람"
-            cleanName.contains("vehicle") || cleanName.contains("car") -> "차량"
             cleanName.contains("bike") || cleanName.contains("bicycle") -> "자전거"
-            cleanName.contains("stair") -> "계단"
-            cleanName.contains("hazard") || cleanName.contains("sign") -> "위험표지판"
             cleanName.contains("crosswalk") -> "횡단보도"
+            cleanName.contains("hazard") || cleanName.contains("sign") -> "위험표지판"
+            cleanName.contains("kick") || cleanName.contains("scooter") -> "킥보드"
+            cleanName.contains("person") || cleanName.contains("사람") -> "사람"
+            cleanName.contains("stairs") -> "계단"
+            cleanName.contains("vehicle") || cleanName.contains("car") -> "차량"
             else -> ""
         }
     }
