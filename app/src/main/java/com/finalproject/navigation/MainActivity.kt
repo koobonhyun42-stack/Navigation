@@ -5,6 +5,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.speech.RecognizerIntent
 import android.util.Log
 import android.view.MotionEvent
@@ -43,6 +45,8 @@ class MainActivity : AppCompatActivity() {
 
     private var lastTapTime = 0L
     private var tapCount = 0
+    private val tapHandler = Handler(Looper.getMainLooper())
+    private var doubleTapRunnable: Runnable? = null
 
     private val requiredPermissions = arrayOf(
         Manifest.permission.CAMERA,
@@ -90,6 +94,8 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val TAG = "MainActivity"
+        private const val TAP_WINDOW_MS = 500L
+        private const val THIRD_TAP_WAIT_MS = 320L
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -124,8 +130,6 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        voiceCommandManager.startListening()
-
         powerSaveManager = PowerSaveManager(this) { powerSave ->
             isPowerSaveMode = powerSave
             runOnUiThread {
@@ -140,20 +144,36 @@ class MainActivity : AppCompatActivity() {
         binding.root.setOnTouchListener { _, event ->
             if (event.action == MotionEvent.ACTION_DOWN) {
                 val currentTime = System.currentTimeMillis()
-                if (currentTime - lastTapTime < 500) {
+                if (currentTime - lastTapTime <= TAP_WINDOW_MS) {
                     tapCount++
                 } else {
                     tapCount = 1
                 }
                 lastTapTime = currentTime
 
-                if (tapCount == 3) {
-                    tapCount = 0
+                doubleTapRunnable?.let { tapHandler.removeCallbacks(it) }
 
-                    feedbackManager.speak("목적지를 말씀해 주세요.")
-                    startDestinationRecognition()
+                when (tapCount) {
+                    2 -> {
+                        val runnable = Runnable {
+                            tapCount = 0
+                            doubleTapRunnable = null
+                            Log.d(TAG, "더블탭 감지: 음성 명령 청취 시작")
+                            voiceCommandManager.startListening()
+                        }
+                        doubleTapRunnable = runnable
+                        tapHandler.postDelayed(runnable, THIRD_TAP_WAIT_MS)
+                        return@setOnTouchListener true
+                    }
 
-                    return@setOnTouchListener true
+                    3 -> {
+                        tapCount = 0
+                        doubleTapRunnable = null
+                        Log.d(TAG, "트리플탭 감지: 목적지 음성 인식 시작")
+                        feedbackManager.speak("목적지를 말씀해 주세요.")
+                        startDestinationRecognition()
+                        return@setOnTouchListener true
+                    }
                 }
             }
             false
@@ -373,6 +393,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        doubleTapRunnable?.let { tapHandler.removeCallbacks(it) }
         cameraExecutor.shutdown()
         yoloDetector.close()
         feedbackManager.shutdown()
