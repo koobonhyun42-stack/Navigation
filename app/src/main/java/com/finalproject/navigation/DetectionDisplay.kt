@@ -17,6 +17,7 @@ object DetectionDisplay {
             name.contains("person") -> "사람"
             name.contains("vehicle") || name.contains("car") -> "차량"
             name.contains("bike") || name.contains("bicycle") -> "자전거"
+            name.contains("kick") || name.contains("scooter") -> "킥보드"
             name.contains("stair") -> "계단"
             name.contains("hazard") || name.contains("sign") -> "위험표지판"
             name.contains("crosswalk") -> "횡단보도"
@@ -30,7 +31,23 @@ object DetectionDisplay {
         return koreanName(raw)
     }
 
-    /** 추정 거리가 유효한 객체 중 가장 가까운 객체. 유효한 거리가 없으면 null. */
-    fun nearest(boxes: List<BoundingBox>): BoundingBox? =
-        boxes.filter { it.distanceMeter > 0f }.minByOrNull { it.distanceMeter }
+    /** 점자블록·횡단보도 등 바닥 안내 표식 여부 */
+    private fun isGroundSurface(box: BoundingBox): Boolean {
+        val name = box.clsName.lowercase(Locale.ROOT).trim()
+        return name.contains("braille") || name.contains("block") || name.contains("crosswalk")
+    }
+
+    /**
+     * 추정 거리가 유효한 객체 중 가장 가까운 객체. 유효한 거리가 없으면 null.
+     * 점자블록·횡단보도는 바닥 표식 특성상 추정 거리가 짧게 계산되므로,
+     * 일반 장애물이 함께 감지된 경우 일반 장애물 중 가장 가까운 객체를 우선 선택한다.
+     */
+    fun nearest(boxes: List<BoundingBox>): BoundingBox? {
+        val validBoxes = boxes.filter { it.distanceMeter > 0f && it.distanceMeter.isFinite() }
+        if (validBoxes.isEmpty()) return null
+
+        val obstacles = validBoxes.filterNot { isGroundSurface(it) }
+        val candidates = if (obstacles.isNotEmpty()) obstacles else validBoxes
+        return candidates.minByOrNull { it.distanceMeter }
+    }
 }

@@ -26,6 +26,7 @@ class YoloDetector(
         "bike",
         "crosswalk",
         "hazard-sign",
+        "kick-scooter",
         "person",
         "stairs",
         "vehicle"
@@ -74,8 +75,8 @@ class YoloDetector(
 
     private fun processOutPut(output: Array<FloatArray>, imgWidth: Int, imgHeight: Int): List<BoundingBox> {
         val boxes = mutableListOf<BoundingBox>()
-        val numClasses = labels.size
-        val numAnchors = 8400
+        val numClasses = minOf(labels.size, (output.size - 4).coerceAtLeast(0))
+        val numAnchors = output.firstOrNull()?.size ?: 0
 
         for (i in 0 until numAnchors) {
             var maxConf = 0.0f
@@ -126,6 +127,8 @@ class YoloDetector(
             "bike", "자전거" -> 1.0f
             "crosswalk", "횡단보도" -> 0.1f
             "hazard-sign", "위험표지판" -> 0.8f
+            // 기존 bike/기본값과 동일한 임시 기준값 (실제 높이 가정은 기종·탑승 여부에 따라 편차가 있어 실측 보정 필요)
+            "kick-scooter", "킥보드" -> 1.0f
             "person", "사람" -> 1.7f
             "stairs", "계단" -> 1.5f
             "vehicle", "차량" -> 1.5f

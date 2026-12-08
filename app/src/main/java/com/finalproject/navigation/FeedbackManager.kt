@@ -87,7 +87,10 @@ class FeedbackManager(private val context: Context) : TextToSpeech.OnInitListene
         val now = System.currentTimeMillis()
 
 
-        val highRiskBoxes = boxes.filter { box ->
+        val pathBoxes = boxes.filter { isBrailleBlock(it) }
+        val obstacleBoxes = boxes.filterNot { isBrailleBlock(it) }
+
+        val highRiskBoxes = obstacleBoxes.filter { box ->
             val krName = getKoreanClassName(box)
             val dist = if (box.distanceMeter > 0f) box.distanceMeter else 1.5f
             getRiskPriority(krName) == 1 || dist <= 1.5f
@@ -96,11 +99,6 @@ class FeedbackManager(private val context: Context) : TextToSpeech.OnInitListene
         if (highRiskBoxes.isNotEmpty()) {
             processObstacleFeedback(highRiskBoxes, viewWidth, now)
             return
-        }
-
-        val pathBoxes = boxes.filter {
-            it.clsName.contains("block", ignoreCase = true) ||
-                    it.clsName.contains("braille", ignoreCase = true)
         }
 
         if (pathBoxes.isNotEmpty()) {
@@ -113,7 +111,7 @@ class FeedbackManager(private val context: Context) : TextToSpeech.OnInitListene
                 }
             }
         }
-        processObstacleFeedback(boxes, viewWidth, now)
+        processObstacleFeedback(obstacleBoxes, viewWidth, now)
     }
 
     private fun processObstacleFeedback(boxes: List<BoundingBox>, viewWidth: Int, now: Long) {
@@ -197,6 +195,11 @@ class FeedbackManager(private val context: Context) : TextToSpeech.OnInitListene
             box.cx > rightThreshold -> "우측"
             else -> "전방"
         }
+    }
+
+    private fun isBrailleBlock(box: BoundingBox): Boolean {
+        return box.clsName.contains("block", ignoreCase = true) ||
+                box.clsName.contains("braille", ignoreCase = true)
     }
 
     private fun getRiskPriority(krName: String): Int {
